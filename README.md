@@ -83,6 +83,8 @@ The plugin includes several configuration options:
 - Fixed a teammate's CoX purple counting as your own
 - "Purple chat message" and "Confirm resets" settings now work
 - Starting the plugin inside a reward room now tracks that raid
+- Cleaner panel: raids in release order, stats in aligned columns (large numbers no longer overflow),
+  side-by-side "Reset streak" / "Reset all" buttons, raids with tracking turned off are hidden
 
 ### v2.0.2 - Critical Detection Fixes
 **🐛 Critical fixes for all raid detectors**
