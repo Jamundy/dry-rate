@@ -280,6 +280,8 @@ public class DryRateManager
                 return config.trackToA();
             case COX:
                 return config.trackCoX();
+            case TFA:
+                return config.trackTFA();
             default:
                 return true;
         }

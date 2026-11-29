@@ -38,6 +38,12 @@ The plugin uses sophisticated detection methods specific to each raid type:
 - Uses varbit 5456 to determine loot type (1=standard, 2=unique, 3=dust, 4=kit)
 - Uses region ID 12889 to know when you're in CoX
 
+**The Fractured Archive:**
+- Counts a completion when the "Your completed Fractured Archive count is" message appears
+- Checks your reward chest (including loot claimed later from the Loot Wheelbarrow) for a unique:
+  Archivist's folio, Horn of Bran, Zorya's tome, Rondache, Ascension crossbows or Obligator
+- Personal uniques only for now; teammate uniques are not detected yet
+
 ### Raid Completion Detection
 - Automatically detects when you complete a raid based on loot object spawning
 - No longer depends on chat messages like "Your completed [Raid] count is: X"

@@ -4,6 +4,7 @@ import com.dryrate.detectors.RaidDetector;
 import com.dryrate.detectors.TobRaidDetector;
 import com.dryrate.detectors.ToaRaidDetector;
 import com.dryrate.detectors.CoxRaidDetector;
+import com.dryrate.detectors.TfaRaidDetector;
 import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +15,9 @@ import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.coords.LocalPoint;
 
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
@@ -35,8 +38,8 @@ import java.util.Map;
 @Slf4j
 @PluginDescriptor(
 	name = "Dry Rate Tracker",
-	description = "Automatically track dry streaks and unique drops for OSRS raids (ToB, ToA, CoX)",
-	tags = {"raids", "tracking", "statistics", "purple", "unique"}
+	description = "Automatically track dry streaks and unique drops for OSRS raids (ToB, ToA, CoX, TFA)",
+	tags = {"raids", "tracking", "statistics", "purple", "unique", "fractured", "archive", "tfa"}
 )
 public class DryRatePlugin extends Plugin
 {
@@ -64,6 +67,9 @@ public class DryRatePlugin extends Plugin
 	
 	@Inject
 	private CoxRaidDetector coxDetector;
+
+	@Inject
+	private TfaRaidDetector tfaDetector;
 
 	private DryRatePanel panel;
 	private NavigationButton navButton;
@@ -148,6 +154,8 @@ public class DryRatePlugin extends Plugin
 			}
 		}
 		
+		tfaDetector.reset();
+
 		// Reset tracking state
 		currentDetector = null;
 		previousRegionId = -1;
@@ -188,7 +196,8 @@ public class DryRatePlugin extends Plugin
 		tobDetector.setUIUpdateCallback(updateCallback);
 		toaDetector.setUIUpdateCallback(updateCallback);
 		coxDetector.setUIUpdateCallback(updateCallback);
-		
+		tfaDetector.setUIUpdateCallback(updateCallback);
+
 		log.debug("*** UI SETUP *** UI update callbacks configured for all detectors");
 		log.debug("*** UI SETUP *** ToB detector: region={}, class={}", 
 			tobDetector.getRaidRegion(), tobDetector.getClass().getSimpleName());
@@ -278,6 +287,21 @@ public class DryRatePlugin extends Plugin
 		{
 			currentDetector.handleVarbitChanged(event);
 		}
+	}
+
+	/**
+	 * The Fractured Archive is detected from chat + the reward chest, not by region
+	 */
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		tfaDetector.handleChatMessage(event);
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		tfaDetector.handleWidgetLoaded(event);
 	}
 
 	/**

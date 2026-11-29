@@ -7,7 +7,8 @@ public enum RaidType
 {
     TOB("Theatre of Blood", "ToB"),
     TOA("Tombs of Amascut", "ToA"),
-    COX("Chambers of Xeric", "CoX");
+    COX("Chambers of Xeric", "CoX"),
+    TFA("The Fractured Archive", "TFA");
 
     private final String fullName;
     private final String shortName;

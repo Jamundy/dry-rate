@@ -48,6 +48,16 @@ public interface DryRateConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "trackTFA",
+		name = "Track The Fractured Archive",
+		description = "Track dry streaks for The Fractured Archive (personal uniques only)"
+	)
+	default boolean trackTFA()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "resetConfirmation",
 		name = "Confirm resets",
 		description = "Ask for confirmation before resetting dry streak counters"
