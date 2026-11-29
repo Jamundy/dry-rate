@@ -87,32 +87,11 @@ public class DryRatePlugin extends Plugin
 	@Override
 	protected void startUp() throws Exception
 	{
-		log.debug("Dry Rate Tracker started!");
-		
-		// Initialize the dry rate manager
 		dryRateManager.loadData();
-		
-		// Create the panel
+
 		panel = new DryRatePanel(dryRateManager, config);
-		log.debug("Panel created successfully");
-		
-		// Load the custom icon (replace "panel_icon.png" with the actual filename)
-		BufferedImage icon;
-		try 
-		{
-			icon = ImageUtil.loadImageResource(getClass(), "/panel_icon.png");
-		}
-		catch (RuntimeException e)
-		{
-			log.warn("Could not load custom icon, falling back to default: {}", e.getMessage());
-			// Create a simple fallback icon if the custom image fails to load
-			icon = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
-			java.awt.Graphics2D g = icon.createGraphics();
-			g.setColor(java.awt.Color.BLUE);
-			g.fillOval(4, 4, 24, 24);
-			g.dispose();
-		}
-		
+		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "/panel_icon.png");
+
 		navButton = NavigationButton.builder()
 			.tooltip("Dry Rate Tracker")
 			.icon(icon)
@@ -121,28 +100,19 @@ public class DryRatePlugin extends Plugin
 			.build();
 		
 		clientToolbar.addNavigation(navButton);
-		log.debug("Navigation button added to toolbar");
-		
-		// Initialize region-to-detector mapping
+
 		initializeDetectorMapping();
-		
-		// Set up UI update callbacks for all detectors
 		setupUICallbacks();
-		
-		// Initialize region tracking (also when starting up inside a reward room)
+
+		// The region is read on the next game tick (on the client thread), which also picks up
+		// a reward room the player is already standing in when the plugin starts.
 		previousRegionId = -1;
-		if (client.getLocalPlayer() != null)
-		{
-			updateRaidState();
-		}
+		currentDetector = null;
 	}
 
 	@Override
 	protected void shutDown() throws Exception
 	{
-		log.debug("Dry Rate Tracker stopped!");
-		
-		// Save data before shutting down
 		dryRateManager.saveData();
 		
 		// Remove the panel
@@ -173,9 +143,6 @@ public class DryRatePlugin extends Plugin
 		regionToDetector.put(tobDetector.getRaidRegion(), tobDetector);
 		regionToDetector.put(toaDetector.getRaidRegion(), toaDetector);
 		regionToDetector.put(coxDetector.getRaidRegion(), coxDetector);
-		
-				log.debug("*** DETECTOR MAPPING *** Initialized: ToB={}, ToA={}, CoX={}",
-			tobDetector.getRaidRegion(), toaDetector.getRaidRegion(), coxDetector.getRaidRegion());
 	}
 
 	/**
@@ -183,31 +150,18 @@ public class DryRatePlugin extends Plugin
 	 */
 	private void setupUICallbacks()
 	{
-		RaidDetector.UIUpdateCallback updateCallback = () -> {
-			log.debug("*** UI CALLBACK *** Received UI update request, calling panel.updateDisplay()");
+		RaidDetector.UIUpdateCallback updateCallback = () ->
+		{
 			if (panel != null)
 			{
 				panel.updateDisplay();
-				log.debug("*** UI CALLBACK *** panel.updateDisplay() completed successfully");
-			}
-			else
-			{
-				log.error("*** UI CALLBACK *** Panel is NULL - cannot update display!");
 			}
 		};
-		
+
 		tobDetector.setUIUpdateCallback(updateCallback);
 		toaDetector.setUIUpdateCallback(updateCallback);
 		coxDetector.setUIUpdateCallback(updateCallback);
 		tfaDetector.setUIUpdateCallback(updateCallback);
-
-		log.debug("*** UI SETUP *** UI update callbacks configured for all detectors");
-		log.debug("*** UI SETUP *** ToB detector: region={}, class={}", 
-			tobDetector.getRaidRegion(), tobDetector.getClass().getSimpleName());
-		log.debug("*** UI SETUP *** ToA detector: region={}, class={}", 
-			toaDetector.getRaidRegion(), toaDetector.getClass().getSimpleName());
-		log.debug("*** UI SETUP *** CoX detector: region={}, class={}", 
-			coxDetector.getRaidRegion(), coxDetector.getClass().getSimpleName());
 	}
 
 	/**
@@ -383,7 +337,7 @@ public class DryRatePlugin extends Plugin
 			// Reset previous detector if we had one
 			if (currentDetector != null)
 			{
-				log.debug("*** LEAVING {} ***", currentDetector.getRaidType());
+				log.debug("Leaving {} reward room", currentDetector.getRaidType());
 				currentDetector.reset();
 			}
 			
@@ -392,7 +346,7 @@ public class DryRatePlugin extends Plugin
 			
 			if (currentDetector != null)
 			{
-				log.debug("*** ENTERING {} ***", currentDetector.getRaidType());
+				log.debug("Entering {} reward room", currentDetector.getRaidType());
 			}
 		}
 		

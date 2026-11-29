@@ -53,59 +53,40 @@ public class DryRateManager
      */
     public void loadData()
     {
+        String dataJson = configManager.getConfiguration(CONFIG_GROUP, DATA_KEY);
+        if (dataJson == null || dataJson.isEmpty())
+        {
+            return;
+        }
+
         try
         {
-            String dataJson = configManager.getConfiguration(CONFIG_GROUP, DATA_KEY);
-            log.debug("*** LOADING DATA *** Raw JSON from config: {}", dataJson);
-            
-            if (dataJson != null && !dataJson.isEmpty())
+            // String keys, so data stays readable if raid types are added or reordered
+            Type type = new TypeToken<Map<String, DryRateData>>(){}.getType();
+            Map<String, DryRateData> loadedData = gson.fromJson(dataJson, type);
+            if (loadedData == null)
             {
-                // Use String keys to avoid enum serialization issues
-                Type type = new TypeToken<Map<String, DryRateData>>(){}.getType();
-                Map<String, DryRateData> loadedData = gson.fromJson(dataJson, type);
-                
-                if (loadedData != null)
+                return;
+            }
+
+            for (Map.Entry<String, DryRateData> entry : loadedData.entrySet())
+            {
+                try
                 {
-                    		log.debug("Dry rate data loaded successfully - {} raid types", loadedData.size());
-                    
-                    // Convert string keys back to enum keys
-                    for (Map.Entry<String, DryRateData> entry : loadedData.entrySet())
+                    if (entry.getValue() != null)
                     {
-                        try
-                        {
-                            RaidType raidType = RaidType.valueOf(entry.getKey());
-                            DryRateData data = entry.getValue();
-                            raidData.put(raidType, data);
-                            
-                            log.debug("*** {} DATA *** Streak: {}, Completions: {}, Uniques: {}", 
-                                raidType, data.getCurrentDryStreak(), data.getTotalCompletions(), data.getTotalUniques());
-                        }
-                        catch (IllegalArgumentException e)
-                        {
-                            log.warn("*** LOAD WARNING *** Unknown raid type: {}", entry.getKey());
-                        }
+                        raidData.put(RaidType.valueOf(entry.getKey()), entry.getValue());
                     }
                 }
-                else
+                catch (IllegalArgumentException e)
                 {
-                    log.warn("*** LOAD WARNING *** Parsed data was null");
+                    log.warn("Ignoring saved data for unknown raid type {}", entry.getKey());
                 }
-            }
-            else
-            {
-                		log.debug("No existing dry rate data found, starting fresh");
-            }
-            log.debug("*** LOAD COMPLETE *** Current raid data state:");
-            for (Map.Entry<RaidType, DryRateData> entry : raidData.entrySet())
-            {
-                DryRateData data = entry.getValue();
-                log.debug("*** {} CURRENT *** Streak: {}, Completions: {}, Uniques: {}", 
-                    entry.getKey(), data.getCurrentDryStreak(), data.getTotalCompletions(), data.getTotalUniques());
             }
         }
         catch (Exception e)
         {
-            log.error("*** LOAD ERROR *** Error loading dry rate data", e);
+            log.error("Error loading dry rate data", e);
         }
     }
 
@@ -116,30 +97,17 @@ public class DryRateManager
     {
         try
         {
-            log.debug("*** SAVING DATA *** Current state before save:");
-            for (Map.Entry<RaidType, DryRateData> entry : raidData.entrySet())
-            {
-                DryRateData data = entry.getValue();
-                log.debug("*** {} SAVE *** Streak: {}, Completions: {}, Uniques: {}", 
-                    entry.getKey(), data.getCurrentDryStreak(), data.getTotalCompletions(), data.getTotalUniques());
-            }
-            
-            // Convert enum keys to strings to avoid serialization issues
             Map<String, DryRateData> stringKeyMap = new java.util.HashMap<>();
             for (Map.Entry<RaidType, DryRateData> entry : raidData.entrySet())
             {
                 stringKeyMap.put(entry.getKey().name(), entry.getValue());
             }
-            
-            String dataJson = gson.toJson(stringKeyMap);
-            log.debug("*** SAVING DATA *** JSON to save: {}", dataJson);
-            
-            configManager.setConfiguration(CONFIG_GROUP, DATA_KEY, dataJson);
-            log.debug("*** SAVE COMPLETE *** Data saved successfully to config group: {}, key: {}", CONFIG_GROUP, DATA_KEY);
+
+            configManager.setConfiguration(CONFIG_GROUP, DATA_KEY, gson.toJson(stringKeyMap));
         }
         catch (Exception e)
         {
-            log.error("*** SAVE ERROR *** Error saving dry rate data", e);
+            log.error("Error saving dry rate data", e);
         }
     }
 
