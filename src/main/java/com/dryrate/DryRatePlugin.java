@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.coords.LocalPoint;
@@ -18,6 +19,8 @@ import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
@@ -126,10 +129,10 @@ public class DryRatePlugin extends Plugin
 		// Set up UI update callbacks for all detectors
 		setupUICallbacks();
 		
-		// Initialize region tracking
+		// Initialize region tracking (also when starting up inside a reward room)
+		previousRegionId = -1;
 		if (client.getLocalPlayer() != null)
 		{
-			previousRegionId = getCurrentRegionId();
 			updateRaidState();
 		}
 	}
@@ -216,38 +219,9 @@ public class DryRatePlugin extends Plugin
 		// Ensure raid state is up to date before processing objects
 		updateRaidState();
 		
-		// Additional safety check: ensure detector is set for current region
-		int currentRegion = getCurrentRegionId();
-		if (currentDetector == null && regionToDetector.containsKey(currentRegion))
-		{
-			currentDetector = regionToDetector.get(currentRegion);
-			log.debug("*** SAFETY FIX *** Set detector for region {} to {}", 
-				currentRegion, currentDetector.getRaidType());
-		}
-		
-		int objectId = event.getGameObject().getId();
-		
-		// Only log important objects in raid regions
-		if ((currentRegion == 12867 || currentRegion == 14672) && currentDetector != null)
-		{
-			// Only log if it's a potential chest/important object (reduce spam)
-			if (objectId >= 33086 && objectId <= 33090 || // TOB chests
-				objectId >= 44786 && objectId <= 44787 || // TOA chests  
-				objectId == 44825 || objectId == 44826)   // TOA sarcophagi
-			{
-				log.debug("*** {} CHEST *** Object: {}", currentDetector.getRaidType(), objectId);
-			}
-		}
-		
-		// Route to current detector if available
 		if (currentDetector != null)
 		{
 			currentDetector.handleGameObjectSpawned(event);
-		}
-		else if (currentRegion == 12867 || currentRegion == 14672 || currentRegion == 12889)
-		{
-			// Only log once when entering raid region without detector
-			log.warn("*** ERROR *** No detector for raid region: {}", currentRegion);
 		}
 	}
 
@@ -301,7 +275,30 @@ public class DryRatePlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		tfaDetector.handleWidgetLoaded(event);
+		switch (event.getGroupId())
+		{
+			case InterfaceID.RAIDS_REWARDS:
+				handleRewardChest(coxDetector, InventoryID.RAIDS_REWARDS);
+				break;
+			case InterfaceID.TOB_CHESTS:
+				handleRewardChest(tobDetector, InventoryID.TOB_CHESTS);
+				break;
+			case InterfaceID.TOA_CHESTS:
+				handleRewardChest(toaDetector, InventoryID.TOA_CHESTS);
+				break;
+			default:
+				tfaDetector.handleWidgetLoaded(event);
+				break;
+		}
+	}
+
+	private void handleRewardChest(RaidDetector detector, int inventoryId)
+	{
+		ItemContainer container = client.getItemContainer(inventoryId);
+		if (container != null)
+		{
+			detector.handleRewardChest(container.getItems());
+		}
 	}
 
 	/**
@@ -362,17 +359,7 @@ public class DryRatePlugin extends Plugin
 			return -1;
 		}
 
-		int regionId = worldPoint.getRegionID();
-		
-		// Only log when entering raid regions (not every tick)
-		if ((regionId == 12867 || regionId == 14672 || regionId == 12889) && 
-			regionId != previousRegionId)
-		{
-			String raidName = (regionId == 12867) ? "TOB" : (regionId == 14672) ? "TOA" : "COX";
-		log.debug("*** ENTERED {} REGION ***", raidName);
-		}
-
-		return regionId;
+		return worldPoint.getRegionID();
 	}
 
 	/**

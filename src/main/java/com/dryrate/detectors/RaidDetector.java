@@ -1,6 +1,7 @@
 package com.dryrate.detectors;
 
 import com.dryrate.RaidType;
+import net.runelite.api.Item;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.WallObjectSpawned;
@@ -81,4 +82,11 @@ public interface RaidDetector
      * Update the raid state based on current region
      */
     void updateRaidState(int currentRegion);
+
+    /**
+     * The player's reward interface for this raid opened with these items
+     */
+    default void handleRewardChest(Item[] items)
+    {
+    }
 } 

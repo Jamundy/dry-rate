@@ -122,14 +122,7 @@ public class DryRatePanel extends PluginPanel
             @Override
             public void actionPerformed(ActionEvent e)
             {
-                int result = JOptionPane.showConfirmDialog(
-                    DryRatePanel.this,
-                    "Reset dry streak for " + raidType.getShortName() + "?",
-                    "Confirm Reset",
-                    JOptionPane.YES_NO_OPTION
-                );
-                
-                if (result == JOptionPane.YES_OPTION)
+                if (confirmStreakReset("Reset dry streak for " + raidType.getShortName() + "?"))
                 {
                     dryRateManager.resetDryStreak(raidType);
                     updateDisplay();
@@ -169,6 +162,20 @@ public class DryRatePanel extends PluginPanel
             mainPanel.revalidate();
             mainPanel.repaint();
         });
+    }
+
+    /**
+     * Streak resets follow the "Confirm resets" setting. Full resets always ask, since they can't be undone.
+     */
+    private boolean confirmStreakReset(String question)
+    {
+        if (!config.resetConfirmation())
+        {
+            return true;
+        }
+
+        return JOptionPane.showConfirmDialog(DryRatePanel.this, question, "Confirm Reset", JOptionPane.YES_NO_OPTION)
+            == JOptionPane.YES_OPTION;
     }
 
     /**
@@ -266,14 +273,7 @@ public class DryRatePanel extends PluginPanel
             @Override
             public void actionPerformed(ActionEvent e)
             {
-                int result = JOptionPane.showConfirmDialog(
-                    DryRatePanel.this,
-                    "Manually reset dry streak for " + raidType.getShortName() + "?",
-                    "Confirm Reset",
-                    JOptionPane.YES_NO_OPTION
-                );
-                
-                if (result == JOptionPane.YES_OPTION)
+                if (confirmStreakReset("Manually reset dry streak for " + raidType.getShortName() + "?"))
                 {
                     dryRateManager.resetDryStreak(raidType);
                     updateDisplay();

@@ -3,6 +3,11 @@ package com.dryrate;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 
 import javax.inject.Inject;
@@ -25,12 +30,14 @@ public class DryRateManager
     private final ConfigManager configManager;
     private final Map<RaidType, DryRateData> raidData;
     private final Gson gson;
+    private final ChatMessageManager chatMessageManager;
 
     @Inject
-    public DryRateManager(DryRateConfig config, ConfigManager configManager, Gson gson)
+    public DryRateManager(DryRateConfig config, ConfigManager configManager, Gson gson, ChatMessageManager chatMessageManager)
     {
         this.config = config;
         this.configManager = configManager;
+        this.chatMessageManager = chatMessageManager;
         this.raidData = new EnumMap<>(RaidType.class);
         this.gson = gson; // Use injected Gson from RuneLite
         
@@ -158,8 +165,7 @@ public class DryRateManager
     }
 
     /**
-     * Handle receiving a unique drop (reset dry streak and increment unique count)
-     * This is typically called manually when the user confirms they received a unique drop
+     * Handle the player receiving a unique drop (reset dry streak and increment unique count)
      */
     public void handleUniqueDropReceived(RaidType raidType)
     {
@@ -171,15 +177,38 @@ public class DryRateManager
         DryRateData data = raidData.get(raidType);
         if (data != null)
         {
-            int previousStreak = data.getCurrentDryStreak();
-            
+            // the completion that dropped the purple is already counted in the streak
+            int raidsForThisUnique = data.getCurrentDryStreak();
+
             // Reset dry streak (this handles history and unique count)
             data.resetDryStreak();
-            
-            log.debug("Unique drop for {}: Reset streak from {}, total uniques now {}", 
-                raidType, previousStreak, data.getTotalUniques());
+
+            log.debug("Unique drop for {}: Reset streak from {}, total uniques now {}",
+                raidType, raidsForThisUnique, data.getTotalUniques());
             saveData();
+
+            if (config != null && config.showNotifications())
+            {
+                String after = raidsForThisUnique <= 0 ? ""
+                    : " after " + raidsForThisUnique + (raidsForThisUnique == 1 ? " raid" : " raids");
+                notifyChat(raidType.getShortName() + " purple" + after + " (unique #" + data.getTotalUniques() + ")");
+            }
         }
+    }
+
+    private void notifyChat(String text)
+    {
+        String message = new ChatMessageBuilder()
+            .append(ChatColorType.HIGHLIGHT)
+            .append("Dry Rate Tracker: ")
+            .append(ChatColorType.NORMAL)
+            .append(text)
+            .build();
+
+        chatMessageManager.queue(QueuedMessage.builder()
+            .type(ChatMessageType.CONSOLE)
+            .runeLiteFormattedMessage(message)
+            .build());
     }
 
     /**

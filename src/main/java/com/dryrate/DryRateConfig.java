@@ -9,8 +9,8 @@ public interface DryRateConfig extends Config
 {
 	@ConfigItem(
 		keyName = "showNotifications",
-		name = "Show notifications",
-		description = "Show notifications when you go dry or get a unique"
+		name = "Purple chat message",
+		description = "Post a chat message when you get a purple, showing how many raids it took"
 	)
 	default boolean showNotifications()
 	{
@@ -50,7 +50,7 @@ public interface DryRateConfig extends Config
 	@ConfigItem(
 		keyName = "trackTFA",
 		name = "Track The Fractured Archive",
-		description = "Track dry streaks for The Fractured Archive (personal uniques only)"
+		description = "Track dry streaks for The Fractured Archive"
 	)
 	default boolean trackTFA()
 	{

@@ -1,12 +1,11 @@
 # Dry Rate Tracker Plugin
 
-A RuneLite plugin that tracks your dry streaks for OSRS raids (Theatre of Blood, Tombs of Amascut, and Chambers of Xeric) using advanced in-game object detection.
+A RuneLite plugin that tracks your dry streaks for OSRS raids (Chambers of Xeric, Theatre of Blood, Tombs of Amascut and The Fractured Archive).
 
 ## Features
 
-- **Accurate Object Detection**: Uses actual in-game objects (chests, sarcophagus, lights) and varbits for 100% reliable detection
-- **No Chat Dependencies**: Works without relying on chat messages, making it more reliable and language-independent
-- **Multiple Raid Support**: Tracks ToB, ToA, and CoX with raid-specific detection methods
+- **Automatic Detection**: Uses the reward room objects, varbits and your reward chest to detect completions and purples
+- **Multiple Raid Support**: Tracks CoX, ToB, ToA and TFA with raid-specific detection methods
 - **Team vs Personal Drops**: Distinguishes between personal and team unique drops
 - **Comprehensive Statistics**: Shows current dry streak, total completions, unique drops, longest streak, and average raids per unique
 - **Data Persistence**: Your data is saved and persists between game sessions
@@ -16,57 +15,33 @@ A RuneLite plugin that tracks your dry streaks for OSRS raids (Theatre of Blood,
 
 ## How It Works
 
-The plugin uses sophisticated detection methods specific to each raid type:
+A completion is counted when the raid's reward room is reached. Whether a purple was **yours** is decided by
+your own reward chest (or, in ToB and ToA, by the chest/sarcophagus the game shows you). A purple that went to
+someone else in your team only resets your streak if **Team drops reset streaks** is on.
 
-### Detection Methods
+**Chambers of Xeric**
+- Completion: the loot beam after Olm, once the reward indicator varbit is set (1 = standard, 2 = unique, 3 = dust, 4 = kit)
+- The purple light shows for the whole team, so your reward chest decides whether the purple is yours
 
-**Theatre of Blood:**
-- Monitors loot chest object spawning (IDs: 32990-32993)
-- Distinguishes between regular and purple (unique) chests
-- Detects both personal and team drops
-- Uses region ID 12613 to know when you're in ToB
+**Theatre of Blood**
+- Completion: the treasure room chests spawn
+- The chests show whose they are and whether they hold a purple (mine/not mine, standard/rare); your purple chest or a unique in your reward chest counts as yours
 
-**Tombs of Amascut:**
-- Monitors regular chest objects (IDs: 41696, 44786) for normal raid completions
-- Monitors sarcophagus wall object (ID: 46221) for unique drops only
-- Uses varbit 14373 to determine if sarcophagus contains unique loot
-- Uses varbits 14356-14372 to determine if drop is personal vs team
-- Uses region ID 14160 to know when you're in ToA
+**Tombs of Amascut**
+- Completion: the vault chests or sarcophagus spawn
+- A purple sarcophagus means someone got a unique; it's yours if you don't have a normal chest of your own (only the recipient can open the sarcophagus), or if a unique appears in your reward interface
 
-**Chambers of Xeric:**
-- Monitors light object spawning (ID: 28848)
-- Uses varbit 5456 to determine loot type (1=standard, 2=unique, 3=dust, 4=kit)
-- Uses region ID 12889 to know when you're in CoX
+**The Fractured Archive**
+- Completion: the "Your completed Fractured Archive count is" message
+- Your reward chest decides whether the purple is yours, including loot claimed later from the Loot Wheelbarrow; a teammate's purple is recognised from the "found something special" broadcast
 
-**The Fractured Archive:**
-- Counts a completion when the "Your completed Fractured Archive count is" message appears
-- Checks your reward chest (including loot claimed later from the Loot Wheelbarrow) for a unique:
-  Archivist's folio, Horn of Bran, Zorya's tome, Rondache, Ascension crossbows or Obligator
-- Personal uniques only for now; teammate uniques are not detected yet
+### Purples counted
+- **CoX:** Dexterous/Arcane prayer scroll, Twisted buckler, Dragon hunter crossbow, Dinh's bulwark, Ancestral hat/top/bottom, Dragon claws, Elder maul, Kodai insignia, Twisted bow
+- **ToB:** Avernic defender hilt, Ghrazi rapier, Sanguinesti staff, Justiciar faceguard/chestguard/legguards, Scythe of vitur
+- **ToA:** Osmumten's fang, Lightbearer, Elidinis' ward, Masori mask/body/chaps, Tumeken's shadow
+- **TFA:** Archivist's folio, Horn of Bran, Zorya's tome, Rondache, Ascension crossbows, Obligator
 
-### Raid Completion Detection
-- Automatically detects when you complete a raid based on loot object spawning
-- No longer depends on chat messages like "Your completed [Raid] count is: X"
-- Works regardless of game language or chat settings
-
-### Unique Drop Detection
-The plugin automatically detects when unique drops are received:
-
-**Theatre of Blood:**
-- Scythe of vitur, Ghrazi rapier, Sanguinesti staff
-- Justiciar faceguard, Justiciar chestguard, Justiciar legguards
-- Avernic defender hilt, Sanguine ornament kit, Holy ornament kit, Sanguine dust
-
-**Tombs of Amascut:**
-- Tumeken's shadow, Elidinis' ward
-- Masori mask, Masori body, Masori chaps
-- Lightbearer, Osmumten's fang
-
-**Chambers of Xeric:**
-- Twisted bow, Elder maul, Kodai insignia
-- Dragon hunter crossbow, Dinhs bulwark
-- Ancestral hat, Ancestral robe top, Ancestral robe bottom
-- Dragon claws, Twisted buckler, Twisted ancestral colour kit, Metamorphic dust
+Pets, Metamorphic dust and ornament kits don't end a dry streak.
 
 ## Usage
 
@@ -79,15 +54,16 @@ The plugin automatically detects when unique drops are received:
 ## Configuration
 
 The plugin includes several configuration options:
-- **Enable/disable tracking** for individual raids (ToB, ToA, CoX)
-- **Show notifications** for dry streaks and unique drops
-- **Team drops reset streaks**: Choose whether team member drops reset your personal dry streak
-- **Confirmation dialogs** for manual resets
+- **Track** each raid on or off (CoX, ToB, ToA, TFA)
+- **Purple chat message**: posts how many raids a purple took
+- **Team drops reset streaks**: choose whether a teammate's purple resets your personal dry streak
+- **Confirm resets**: ask before a manual streak reset (a full reset always asks)
 
-## Building
+## Building and testing
 
 ```bash
-./gradlew build
+./gradlew build   # compile and run the unit tests
+./gradlew run     # start a RuneLite development client with the plugin loaded
 ```
 
 ## Installation
@@ -99,6 +75,14 @@ The plugin includes several configuration options:
 ---
 
 ## Changelog
+
+### Fractured Archive update
+- Added The Fractured Archive
+- Fixed purples not being detected in ToB and ToA: the chests and sarcophagus spawn as parent objects whose
+  visible variant has to be resolved, so the old object-ID checks never matched
+- Fixed a teammate's CoX purple counting as your own
+- "Purple chat message" and "Confirm resets" settings now work
+- Starting the plugin inside a reward room now tracks that raid
 
 ### v2.0.2 - Critical Detection Fixes
 **🐛 Critical fixes for all raid detectors**
